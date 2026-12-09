@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/cover.jpg" width="420" alt="Muse 技能合并升级法"></p>
+
 # Muse 技能合并升级法
 
 把多个开源工具或技能合并、整合、升级成一个更强技能的完整打法。
