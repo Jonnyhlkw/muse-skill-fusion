@@ -70,9 +70,9 @@
 
 | 环节 | 工具 | 补强点 |
 |---|---|---|
-| 审 | NVIDIA/SkillSpector（Apache-2.0） | 技能专用安全扫描：71 种漏洞模式、0-100 风险分、MCP 投毒检测，替代通用规则做量化门槛 |
-| 验收三测 | promptfoo（MIT）/ inspect_ai（MIT） | 对比测现成 harness：同一用例集跑合并前后，出成功率与成本对比；inspect_ai 补统计严谨性 |
-| 装+记账 | vercel-labs/skills（MIT） | 技能包 lockfile 与更新检查，版本钉死、回滚有据 |
+| 审 | NVIDIA/SkillSpector（Apache-2.0） | 技能专用安全扫描：71 种漏洞模式、0-100 风险分、MCP 投毒检测，替代通用规则做量化门槛。**状态：源码审计已过（semgrep 仅风格警告、数据去向已核），装测待平台拦截批准后在断网沙盒内完成；闸门设计已定（解析风险分，21–50 人工复核、>50 拒绝）** |
+| 验收三测 | promptfoo（MIT）/ inspect_ai（MIT） | 对比测现成 harness：同一用例集跑合并前后，出成功率与成本对比；inspect_ai 补统计严谨性。**promptfoo 已装测并入（2026-12-09）：wash_qc 用例集 7/7 断言通过，变异演示删规则后 2 条变红；模板见 templates/eval-cases.md** |
+| 装+记账 | vercel-labs/skills（MIT） | 技能包 lockfile 与更新检查，版本钉死、回滚有据。**已装测并入（2026-12-09）：add/list/check/use 实测通，改动检测正确标 modified；69 个存量技能已建哈希清单记账** |
 | 测 | modelcontextprotocol/inspector（官方） | MCP 工具确定性批量测试，替代手写测试客户端 |
 | 合 | jlowin/fastmcp（Apache-2.0） | 散脚本快速包成 MCP 工具，接口契约天然统一 |
 | 兼容 | schemathesis（MIT）/ oasdiff（Apache-2.0） | 契约测试 + 破坏性变更闸门，升级前抓接口漂移 |
