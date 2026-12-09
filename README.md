@@ -96,7 +96,6 @@
 | 案例 | 合并对象 | 合并模式 | 结果 |
 |---|---|---|---|
 | [click_agent](cases/click-agent.md) | agent-browser + browser-use + Playwright MCP | 分层引擎合并 | 确定性点击为主、自主短任务为辅、MCP 兜底；维基搜索提取与表单点击实测通过 |
-| [free-node-fleet](cases/free-node-fleet.md) | 住宅出口筛选 + 免费云舰队法 + 中转入口层 | 流水线合并 | 三层接成可运营的节点技能包，并已开源 |
 | [MCPHub 工具网关](cases/mcphub-gateway.md) | AntV chart MCP + Playwright MCP + MCPHub | 能力互补与入口合并 | 多个 MCP 注册一次、一个入口调用；经网关生成柱状图成功 |
 | [wild_code_sandbox](cases/wild-code-sandbox.md) | semgrep + 行为模式检查 + landrun/bwrap | 流水线合并 | 一条命令完成扫描、裁决、隔离运行；沙盒实测记录到零次 AF_INET 调用 |
 
@@ -104,7 +103,7 @@
 
 ```text
 SKILL.md                         可直接加载的合并升级技能
-cases/                           四个真实案例
+cases/                           三个真实案例
 templates/
   merge-record.md                合并记录模板
   evidence-record.md             实测证据模板

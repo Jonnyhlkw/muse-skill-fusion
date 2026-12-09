@@ -271,6 +271,5 @@ description: Muse 技能合并升级法：把多个开源工具或技能按挖�
 ## 案例
 
 - [click_agent](cases/click-agent.md)：分层引擎合并
-- [free-node-fleet](cases/free-node-fleet.md)：流水线合并
 - [MCPHub 工具网关](cases/mcphub-gateway.md)：能力互补与入口合并
 - [wild_code_sandbox](cases/wild-code-sandbox.md)：流水线合并
