@@ -1,72 +1,74 @@
-<p align="center"><img src="assets/cover.jpg" width="420" alt="百炼 Bailian"></p>
+<p align="center"><img src="assets/cover.jpg" width="420" alt="Bailian"></p>
 
-# 百炼（Bailian）
+# Bailian
 
-给 AI Agent 换工具、升级技能时用的一套验收方法：新工具先在隔离区和旧版同题对打，证据严格更好才许换，旧版永远留着回滚。十五道机器门加历史回放，百炼成钢——升级不是换新，是炼到严格更好才出炉。
+A merge-upgrade gate for AI agent skills and tools: a new tool first faces the old version head-to-head in isolation, and it may replace the old one only when the evidence shows it is strictly better. The old version always stays available for rollback. Fifteen machine gates plus historical replay — an upgrade is not a swap, it is refined until strictly better.
 
-一句话：**现成优先、包装不替换、严格更好才 keep、不胜就回滚。**
+百炼：严格更好才 keep，不胜就回滚。
 
-## 解决什么问题
+In one line: **prefer what exists, wrap don't replace, keep only when strictly better, roll back when it doesn't win.**
 
-Agent 的工具和技能越装越多，升级时最容易死在三个地方：
+## The problem
 
-1. **换了不知道变好没**：新版装上就用，能力、回归、成本全靠感觉。
-2. **改坏了没人拦**：补丁吞掉相邻代码、接口悄悄改坏、测试过了但行为改错了，符号和契约检查全绿也拦不住。
-3. **回滚全靠运气**：备了备份没演练，真出事回不去；合并完没人盯，回归一周后才发现。
+As an agent accumulates tools and skills, upgrades tend to fail in three places:
 
-百炼的回答：八步流水线（盘点→找现成→双门审计→隔离装测→包装合并→验收三测→棘轮 keep/回滚→记账与观测）加十五道机器门，每一步的判定都有可复现的证据。
+1. **You don't know if it got better**: the new version goes live on feel — capability, regressions, and cost all unmeasured.
+2. **Breakage slips through**: a patch swallows adjacent code, an interface quietly changes, tests pass while behavior is wrong — symbol and contract checks stay green and catch none of it.
+3. **Rollback is luck**: a backup exists but was never rehearsed; nobody watches after the merge, and the regression surfaces a week later.
 
-## 十五道机器门
+Bailian's answer: an eight-step pipeline (inventory → find existing solutions → dual-gate audit → isolated install and test → wrap-and-merge → three-part acceptance → ratchet keep/rollback → ledger and observation) plus fifteen machine gates, where every decision carries reproducible evidence.
 
-`scripts/merge_gate.py`（纯 Python 标准库，零依赖，静态门单次运行 <1 秒）：
+## The fifteen machine gates
 
-基础五门（兼容面）：
+`scripts/merge_gate.py` (pure Python standard library, zero dependencies, static gates run in under 1 second):
 
-- **symbols 符号差分**：专拦补丁锚点吞掉相邻代码块，未豁免的符号移除即拦截
-- **contract 契约快照**：函数签名、CLI 参数改动自动比对，硬破坏拦截并定位调用方
-- **impact 影响面选测**：改了哪儿，机器按反向引用生成必跑回归清单，不靠人挑
-- **paired 配对统计判定**：至少 8 对、bootstrap 95% CI 不含 0 且符号检验 p<0.05 才算严格更好
-- **mutation-spot 变异抽检**：验证测试本身抓不抓得住坏改动，变异分数 <0.7 的测试不许当回归证据
+Five base gates (compatibility surface):
 
-语义十门（v3 新增，补「符号契约全过但行为改错」的盲区）：
+- **symbols**: symbol diffing that catches patch anchors swallowing adjacent code blocks; any unexempted symbol removal blocks the merge
+- **contract**: contract snapshots that compare function signatures and CLI arguments, blocking hard breaks and locating callers
+- **impact**: impact-based test selection — the machine generates the required regression list from reverse references, not human picks
+- **paired**: paired statistical judgment — at least 8 pairs, bootstrap 95% CI excluding 0, and sign-test p<0.05 to count as strictly better
+- **mutation-spot**: mutation spot-checks that verify the tests themselves catch bad changes; tests with a mutation score below 0.7 cannot serve as regression evidence
 
-- **semdiff 语义差分**：把每个函数分类为未变/纯重构/行为变更/接口变更，行为变更清单即差分证据必覆盖集
-- **diff-test 差分测试**：新旧同输入比输出（子进程隔离执行），预期变更须预登记白名单
-- **gen 属性用例生成**：边界池 + AST 常量边界（c-1/c/c+1）自动生成区分输入
-- **patch-check 补丁验证**：修复集与验收集分离，过给定测试败留出集 = 过拟合补丁，拦截
-- **fuzz 接口模糊**：边界池加变异打接口输入空间，崩溃后 minimize 缩到最小复现
-- **minimize 失败最小化**：ddmin 分块删除 + 数值收缩，把失败缩到最小
-- **risk 变更风险评分**：合并前给风险分定审查强度——小改动轻查、大改动深查
-- **flake 抖动治理**：时好时坏的测试证据拒绝进入判定，防假绿
-- **judge-cal 盲评校准**：双裁判 Cohen's kappa ≥0.6 盲评证据才可用
-- **sprt 序贯决策**：观测窗边测边判放量还是回滚，不用等窗口跑满
+Ten semantic gates (new in v3, closing the blind spot where symbol and contract checks pass but behavior is wrong):
 
-另有回滚演练（keep 前真演练一遍回滚并计时）、合并后观测窗、失败模式库（17 条，见 `failure-modes.md`）。
+- **semdiff**: semantic diffing that classifies each function as unchanged / pure refactor / behavior change / interface change; the behavior-change list defines what differential evidence must cover
+- **diff-test**: differential testing — old and new run the same inputs and outputs are compared (subprocess-isolated); expected changes must be pre-registered on an allowlist
+- **gen**: property-case generation from a boundary pool plus AST constant boundaries (c-1/c/c+1) to produce distinguishing inputs automatically
+- **patch-check**: patch validation with separated fix and validation sets; passing the given tests but failing the held-out set means an overfit patch — blocked
+- **fuzz**: interface fuzzing over the input space with boundary pools and mutation, minimizing crashes to the smallest reproduction
+- **minimize**: failure minimization via ddmin chunk deletion plus numeric shrinking
+- **risk**: change-risk scoring that sets review intensity before merging — light review for small changes, deep review for large ones
+- **flake**: flakiness governance — evidence from intermittently passing tests is refused entry into judgment, preventing false greens
+- **judge-cal**: blind-judge calibration — blind-review evidence is usable only when two judges reach Cohen's kappa ≥0.6
+- **sprt**: sequential decision-making during the observation window — decide rollout or rollback as evidence arrives, without waiting for the window to fill
 
-## 实测证据
+Plus rollback rehearsal (actually rehearse the rollback and time it before keep), a post-merge observation window, and a failure-mode library (17 entries, see `failure-modes.md`).
 
-- 合成坏合并 9/9 被机器拦截（语义假补丁、抖动掩盖、边界崩溃、过拟合补丁、双通道不对齐、蜕变违反、off-by-one）——这 9 个坏合并在只有基础五门时全部放行；良性对照 2/2 正常放行
-- 配对判定 11 对严格更好（符号检验 p=0.0039，bootstrap 95% CI [1,1]）
-- 历史 5 次真实合并回放：不推翻任一原结论、零误杀
-- 变异自检：差分测试作测试集，变异分数 1.00
+## Measured evidence
 
-诚实边界：差分测试只能证明「变了」，不能证明旧版是对的（预期变更靠预登记白名单）；生成器覆盖边界池与常量邻域，不是全输入空间；risk 是规则分（权重未用历史数据拟合），档位是审查强度建议不是概率；kappa 阈值 0.6 为经验分档，样本小时须带 n 报告。
+- 9/9 synthetic bad merges blocked by the machine gates (semantic fake patches, flake masking, boundary crashes, overfit patches, dual-channel misalignment, metamorphic violations, off-by-one) — all 9 passed when only the five base gates existed; benign controls passed 2/2
+- Paired judgment: 11 pairs strictly better (sign test p=0.0039, bootstrap 95% CI [1,1])
+- Historical replay of 5 real merges: no original conclusion overturned, zero false kills
+- Mutation self-check: differential tests as the test set, mutation score 1.00
 
-## 怎么用
+Honest limits: differential testing proves something changed, not that the old version was right (expected changes rely on the pre-registered allowlist); the generator covers boundary pools and constant neighborhoods, not the full input space; risk is a rule-based score (weights not fitted on historical data), so tiers are review-intensity suggestions, not probabilities; the kappa threshold of 0.6 is an empirical tier, and small samples must report n.
 
-1. 把 `SKILL.md` 放进你的 Agent 技能目录，或让 Agent 按其中流水线执行。
-2. 每次升级先填 `templates/prereg-template.md`（预登记验收标准，测前写死）。
-3. 合并后依次过机器门，验收报告照模板七段填；回滚先演练（`templates/rollback-drill.md`），keep 后开观测窗（`templates/observation-window.md`）。
-4. 失败模式先查 `failure-modes.md`，新坑结案即入账。
+## How to use
 
-## 仓库结构
+1. Put `SKILL.md` in your agent's skill directory, or have your agent follow the pipeline in it.
+2. Before each upgrade, fill in `templates/prereg-template.md` (pre-register acceptance criteria, fixed before testing).
+3. After merging, run the machine gates in order and fill the acceptance report's seven sections; rehearse rollback first (`templates/rollback-drill.md`), and open an observation window after keep (`templates/observation-window.md`).
+4. Check `failure-modes.md` first for known failure modes; log every new pitfall when it closes.
 
-```text
-SKILL.md              可直接加载的百炼技能（八步流水线全文）
-scripts/merge_gate.py 十五道机器门（纯标准库）
-failure-modes.md      失败模式库（17 条）
-templates/            预登记 / 兼容清单 / 回滚演练 / 观测窗四模板
-cases/                真实合并案例
+## Repository layout
+
+```
+SKILL.md              loadable Bailian skill (full eight-step pipeline)
+scripts/merge_gate.py the fifteen machine gates
+failure-modes.md      failure-mode library (17 entries)
+templates/            preregistration / compatibility list / rollback drill / observation window
+cases/                real merge cases
 LICENSE               MIT
 ```
 
@@ -76,6 +78,6 @@ MIT
 
 ---
 
-## 作者
+## Author
 
-**[@Jonnyhlkw](https://x.com/Jonnyhlkw)（X）**
+**[@Jonnyhlkw](https://x.com/Jonnyhlkw) (X)**
